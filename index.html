@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>AI Vulnerability Scanner</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════════════════════════
+   DESIGN: Cyberpunk Terminal — toxic green on deep black,
+   scanlines, glitch effects, matrix rain, animated borders
+═══════════════════════════════════════════════════════════════ */
+    :root {
+      --black: #040810;
+      --deep: #080f1a;
+      --panel: #0a1520;
+      --panel2: #0d1e2e;
+      --border: #0e3a52;
+      --border2: #1a5a7a;
+      --green: #00ff88;
+      --green2: #00cc66;
+      --cyan: #00e5ff;
+      --cyan2: #0099bb;
+      --red: #ff3355;
+      --orange: #ff8800;
+      --yellow: #ffdd00;
+      --blue: #2266ff;
+      --text: #c8e8f0;
+      --muted: #456878;
+      --mono: 'Share Tech Mono', monospace;
+      --display: 'Orbitron', sans-serif;
+      --ui: 'Rajdhani', sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--black);
+      color: var(--text);
+      font-family: var(--ui);
+      font-size: 15px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 0, 0, 0.08) 2px,
+          rgba(0, 0, 0, 0.08) 4px);
+      animation: scanMove 8s linear infinite;
+    }
+
+    @keyframes scanMove {
+      from {
+        background-position-y: 0;
+      }
+
+      to {
+        background-position-y: 400px;
+      }
+    }
+
+    /* Moving grid background */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridDrift 20s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      from {
+        background-position: 0 0;
+      }
+
+      to {
+        background-position: 50px 50px;
+      }
+    }
+
+    /* Matrix rain canvas */
+    #matrix-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.04;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 28px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── HEADER ─────────────────────────────────────────────────── */
+    header {
+      padding: 24px 0 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    /* Animated hex logo */
+    .logo-wrap {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .logo-hex {
+      width: 52px;
+      height: 52px;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      animation: hexPulse 3s ease-in-out infinite;
+      position: relative;
+      z-index: 1;
+    }
+
+    .logo-hex::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      z-index: -1;
+      opacity: 0.3;
+      animation: hexPulse 3s ease-in-out infinite reverse;
+    }
+
+    @keyframes hexPulse {
+
+      0%,
+      100% {
+        filter: drop-shadow(0 0 8px var(--cyan));
+      }
+
+      50% {
+        filter: drop-shadow(0 0 24px var(--green)) drop-shadow(0 0 48px var(--cyan));
+      }
+    }
+
+    .header-text h1 {
+      font-family: var(--display);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-text p {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      letter-spacing: 1px;
+    }
+
+    /* Live status indicator */
+    .live-dot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--green);
+      letter-spacing: 1px;
+    }
+
+    .live-dot::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: blink 1.4s ease-in-out infinite;
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.2;
+      }
+    }
+
+    /* ── TABS ───────────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 18px 0 0;
+      border-bottom: 1px solid var(--border);
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .tab {
+      padding: 9px 22px;
+      border: none;
+      background: none;
+      font-family: var(--ui);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color .2s, border-color .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tab::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      transition: width .3s ease;
+    }
+
+    .tab.active {
+      color: var(--cyan);
+      border-bottom-color: transparent;
+    }
+
+    .tab.active::before {
+      width: 100%;
+    }
+
+    .tab:hover:not(.active) {
+      color: var(--text);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 28px 0;
+      animation: fadeUp .4s ease both;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ── GLOWING CARD ───────────────────────────────────────────── */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .3s, box-shadow .3s;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--green), transparent);
+      opacity: 0;
+      transition: opacity .3s;
+    }
+
+    .card:hover {
+      border-color: var(--border2);
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.06);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card-title {
+      font-family: var(--display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title::before {
+      content: '';
+      width: 3px;
+      height: 16px;
+      background: linear-gradient(var(--cyan), var(--green));
+      border-radius: 2px;
+    }
+
+    /* ── SCAN INPUT ─────────────────────────────────────────────── */
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .target-input {
+      flex: 1;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 18px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--green);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      letter-spacing: 1px;
+    }
+
+    .target-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.1), inset 0 0 20px rgba(0, 229, 255, 0.03);
+    }
+
+    .target-input::placeholder {
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      background: transparent;
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      padding: 13px 28px;
+      font-family: var(--display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      cursor: pointer;
+      text-transform: uppercase;
+      position: relative;
+      overflow: hidden;
+      transition: color .2s, box-shadow .2s;
+      white-space: nowrap;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      opacity: 0;
+      transition: opacity .2s;
+    }
+
+    .btn-primary:hover {
+      color: var(--black);
+      box-shadow: 0 0 30px rgba(0, 229, 255, 0.4);
+    }
+
+    .btn-primary:hover::before {
+      opacity: 1;
+    }
+
+    .btn-primary span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .btn-primary:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .hint {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .hint strong {
+      color: var(--orange);
+    }
+
+    /* ── STATUS BAR ─────────────────────────────────────────────── */
+    .status-bar {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-bar::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--green), transparent);
+      animation: scanBar 2s linear infinite;
+    }
+
+    @keyframes scanBar {
+      to {
+        left: 100%;
+      }
+    }
+
+    .status-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .status-msg {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 1px;
+    }
+
+    /* Spinner — radar style */
+    .radar {
+      width: 20px;
+      height: 20px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .radar::before,
+    .radar::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    .radar::before {
+      inset: 0;
+      border: 2px solid rgba(0, 229, 255, 0.2);
+    }
+
+    .radar::after {
+      inset: 4px;
+      border: 1px solid var(--cyan);
+      border-top-color: transparent;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .radar-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      margin: -2px;
+      background: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    /* Step pills */
+    .steps {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      padding: 3px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: all .3s;
+    }
+
+    .step.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.08);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+      animation: stepPulse 1s ease infinite;
+    }
+
+    @keyframes stepPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 10px rgba(0, 229, 255, .2)
+      }
+
+      50% {
+        box-shadow: 0 0 20px rgba(0, 229, 255, .4)
+      }
+    }
+
+    .step.done {
+      border-color: var(--green);
+      color: var(--green);
+      background: rgba(0, 255, 136, 0.06);
+    }
+
+    /* ── ALERTS ─────────────────────────────────────────────────── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      font-family: var(--mono);
+      letter-spacing: 0.3px;
+    }
+
+    .alert-error {
+      background: rgba(255, 51, 85, .08);
+      border: 1px solid rgba(255, 51, 85, .3);
+      color: #ff8899;
+    }
+
+    .alert-ok {
+      background: rgba(0, 255, 136, .06);
+      border: 1px solid rgba(0, 255, 136, .25);
+      color: var(--green2);
+    }
+
+    /* ── RISK BANNER ─────────────────────────────────────────────── */
+    .results-section {
+      display: none;
+    }
+
+    .risk-banner {
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+      animation: fadeUp .4s ease both;
+    }
+
+    .risk-banner::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 70% 50%, rgba(255, 255, 255, 0.03) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .risk-label {
+      font-family: var(--display);
+      font-size: 10px;
+      letter-spacing: 2px;
+      opacity: .7;
+      margin-bottom: 6px;
+    }
+
+    .risk-level {
+      font-family: var(--display);
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .risk-summary {
+      font-size: 13px;
+      max-width: 560px;
+      line-height: 1.65;
+      opacity: .85;
+      margin-top: 8px;
+      font-family: var(--ui);
+    }
+
+    .risk-score {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, .25);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .risk-score::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .risk-score .num {
+      font-family: var(--display);
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .risk-score .lbl {
+      font-family: var(--mono);
+      font-size: 9px;
+      opacity: .6;
+    }
+
+    /* severity palettes */
+    .sev-critical {
+      background: rgba(255, 51, 85, .12);
+      border: 1px solid rgba(255, 51, 85, .35);
+      color: #ffaab8;
+    }
+
+    .sev-high {
+      background: rgba(255, 136, 0, .12);
+      border: 1px solid rgba(255, 136, 0, .35);
+      color: #ffcc88;
+    }
+
+    .sev-medium {
+      background: rgba(255, 221, 0, .1);
+      border: 1px solid rgba(255, 221, 0, .3);
+      color: #ffee88;
+    }
+
+    .sev-low {
+      background: rgba(34, 102, 255, .12);
+      border: 1px solid rgba(34, 102, 255, .35);
+      color: #99bbff;
+    }
+
+    .sev-info,
+    .sev-unknown {
+      background: rgba(100, 130, 150, .1);
+      border: 1px solid rgba(100, 130, 150, .3);
+      color: #aabbcc;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .5px;
+    }
+
+    /* ── REPORT BUTTONS ─────────────────────────────────────────── */
+    .report-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-family: var(--ui);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all .2s;
+      letter-spacing: .5px;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 15px rgba(0, 229, 255, .12);
+    }
+
+    .btn-outline:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    /* ── SECTION TITLE ──────────────────────────────────────────── */
+    .section-title {
+      font-family: var(--display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── VULN CARDS ─────────────────────────────────────────────── */
+    .vuln-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color .2s, box-shadow .2s;
+      animation: fadeUp .3s ease both;
+    }
+
+    .vuln-card:nth-child(1) {
+      animation-delay: .05s
+    }
+
+    .vuln-card:nth-child(2) {
+      animation-delay: .1s
+    }
+
+    .vuln-card:nth-child(3) {
+      animation-delay: .15s
+    }
+
+    .vuln-card:nth-child(4) {
+      animation-delay: .2s
+    }
+
+    .vuln-card:nth-child(5) {
+      animation-delay: .25s
+    }
+
+    .vuln-card:hover {
+      border-color: var(--border2);
+      box-shadow: 0 4px 24px rgba(0, 229, 255, .06);
+    }
+
+    .vuln-card.open {
+      border-color: var(--border2);
+    }
+
+    .vuln-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      cursor: pointer;
+      user-select: none;
+      gap: 12px;
+    }
+
+    .vuln-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .vuln-id {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      flex-shrink: 0;
+      letter-spacing: 1px;
+    }
+
+    .vuln-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: var(--ui);
+    }
+
+    .vuln-chevron {
+      color: var(--muted);
+      font-size: 10px;
+      transition: transform .25s;
+      flex-shrink: 0;
+    }
+
+    .vuln-card.open .vuln-chevron {
+      transform: rotate(180deg);
+      color: var(--cyan);
+    }
+
+    .vuln-body {
+      display: none;
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .vuln-card.open .vuln-body {
+      display: block;
+    }
+
+    .vuln-field {
+      margin-top: 14px;
+    }
+
+    .vuln-field-label {
+      font-family: var(--display);
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .vuln-field-value {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.7;
+      font-family: var(--ui);
+    }
+
+    .code-block {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--green2);
+      white-space: pre-wrap;
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    /* ── TABLES ─────────────────────────────────────────────────── */
+    .tbl-wrap {
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .data-table th {
+      text-align: left;
+      padding: 9px 14px;
+      background: var(--panel2);
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .data-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table tbody tr {
+      transition: background .15s;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(0, 229, 255, .03);
+    }
+
+    .port-open {
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    /* ── POSITIVE LIST ──────────────────────────────────────────── */
+    .positive-list {
+      list-style: none;
+    }
+
+    .positive-list li {
+      padding: 9px 0;
+      font-size: 13px;
+      color: var(--green2);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--ui);
+    }
+
+    .positive-list li:last-child {
+      border-bottom: none;
+    }
+
+    .positive-list li::before {
+      content: '✓';
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+   CHAT
+══════════════════════════════════════════════════════════════ */
+    .chat-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .chat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px 12px 0 0;
+      height: 440px;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .chat-input-area {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      padding: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--green);
+      outline: none;
+      transition: border-color .2s;
+      letter-spacing: .5px;
+    }
+
+    .chat-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(0, 229, 255, .08);
+    }
+
+    .chat-input::placeholder {
+      color: var(--muted);
+    }
+
+    /* Messages */
+    .msg {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      animation: msgIn .3s ease both;
+    }
+
+    @keyframes msgIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .msg-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .msg.user {
+      flex-direction: row-reverse;
+    }
+
+    .msg.user .msg-avatar {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+    }
+
+    .msg.ai .msg-avatar {
+      background: linear-gradient(135deg, #0a1f0f, #112);
+      ;
+      border: 1px solid var(--green);
+      overflow: hidden;
+    }
+
+    /* Custom virus/bug AI avatar SVG */
+    .virus-logo {
+      width: 26px;
+      height: 26px;
+      animation: virusSpin 8s linear infinite;
+    }
+
+    @keyframes virusSpin {
+
+      0%,
+      100% {
+        filter: drop-shadow(0 0 3px var(--green));
+      }
+
+      50% {
+        filter: drop-shadow(0 0 8px var(--green)) drop-shadow(0 0 16px var(--cyan));
+      }
+    }
+
+    .msg-bubble {
+      max-width: 72%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.75;
+      font-family: var(--ui);
+    }
+
+    .msg.user .msg-bubble {
+      background: rgba(34, 102, 255, .18);
+      border: 1px solid rgba(34, 102, 255, .35);
+      color: var(--text);
+      border-bottom-right-radius: 3px;
+      text-align: right;
+    }
+
+    .msg.ai .msg-bubble {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-bottom-left-radius: 3px;
+    }
+
+    /* Formatted AI response text */
+    .msg.ai .msg-bubble .ai-section-head {
+      font-family: var(--display);
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin: 10px 0 4px;
+    }
+
+    .msg.ai .msg-bubble .ai-bullet {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin: 3px 0;
+    }
+
+    .msg.ai .msg-bubble .ai-bullet::before {
+      content: '▸';
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .msg.ai .msg-bubble .ai-code {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-left: 2px solid var(--green);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--green2);
+      display: block;
+      margin: 6px 0;
+      white-space: pre-wrap;
+    }
+
+    .msg.ai .msg-bubble p+p {
+      margin-top: 8px;
+    }
+
+    /* Thinking animation */
+    .msg.thinking .msg-bubble {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+    }
+
+    .thinking-dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .thinking-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: dotBounce 1.2s ease infinite;
+      box-shadow: 0 0 4px var(--green);
+    }
+
+    .thinking-dots span:nth-child(2) {
+      animation-delay: .2s;
+      background: var(--cyan);
+      box-shadow: 0 0 4px var(--cyan);
+    }
+
+    .thinking-dots span:nth-child(3) {
+      animation-delay: .4s;
+    }
+
+    .thinking-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 8px;
+      letter-spacing: 1px;
+    }
+
+    @keyframes dotBounce {
+
+      0%,
+      80%,
+      100% {
+        transform: translateY(0);
+        opacity: .5;
+      }
+
+      40% {
+        transform: translateY(-6px);
+        opacity: 1;
+      }
+    }
+
+    /* Virus pulse ring during thinking */
+    .virus-thinking .virus-logo {
+      animation: virusThink .6s ease-in-out infinite alternate;
+    }
+
+    @keyframes virusThink {
+      from {
+        transform: scale(1);
+        filter: drop-shadow(0 0 4px var(--green));
+      }
+
+      to {
+        transform: scale(1.2);
+        filter: drop-shadow(0 0 12px var(--green)) drop-shadow(0 0 24px var(--cyan));
+      }
+    }
+
+    /* ── HISTORY ─────────────────────────────────────────────────── */
+    .history-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color .2s, box-shadow .2s;
+      animation: fadeUp .3s ease both;
+    }
+
+    .history-item:hover {
+      border-color: var(--border2);
+      box-shadow: 0 4px 20px rgba(0, 229, 255, .06);
+    }
+
+    .history-target {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--green2);
+    }
+
+    .history-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .icon {
+      font-size: 44px;
+      margin-bottom: 14px;
+      filter: grayscale(1) opacity(0.5);
+    }
+
+    .empty-state p {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 3px;
+    }
+
+    /* Error banner */
+    #errorBanner .alert {
+      animation: shake .4s ease;
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: none
+      }
+
+      25% {
+        transform: translateX(-6px)
+      }
+
+      75% {
+        transform: translateX(6px)
+      }
+    }
+
+    /* ── FOOTER ──────────────────────────────────────────────────── */
+    .site-footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 60px;
+      border-top: 1px solid var(--border);
+      padding: 40px 0 32px;
+      overflow: hidden;
+    }
+
+    /* top glow line */
+    .site-footer::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--cyan) 30%, var(--green) 70%, transparent 100%);
+      animation: footerGlow 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes footerGlow {
+      from {
+        opacity: .5;
+        filter: blur(0px);
+      }
+
+      to {
+        opacity: 1;
+        filter: blur(1px);
+      }
+    }
+
+    .footer-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    /* Developer identity block */
+    .footer-dev {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-dev-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .footer-dev-name {
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, var(--cyan), var(--green), var(--cyan));
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: nameShine 3s linear infinite;
+    }
+
+    @keyframes nameShine {
+      to {
+        background-position: 200% center;
+      }
+    }
+
+    .footer-dev-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    /* Social icons row */
+    .footer-socials {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .social-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .5px;
+      transition: all .25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .social-link::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0, 229, 255, .06), rgba(0, 255, 136, .06));
+      opacity: 0;
+      transition: opacity .25s;
+    }
+
+    .social-link:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 229, 255, .15);
+      transform: translateY(-2px);
+    }
+
+    .social-link:hover::before {
+      opacity: 1;
+    }
+
+    .social-link svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      fill: currentColor;
+    }
+
+    /* Bottom bar */
+    .footer-bottom {
+      width: 100%;
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-copy {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .footer-copy span {
+      color: var(--green);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Matrix rain canvas -->
+  <canvas id="matrix-canvas"></canvas>
+
+  <div class="container">
+
+    <!-- ── HEADER ── -->
+    <header>
+      <div class="header-left">
+        <div class="logo-wrap">
+          <div class="logo-hex">⬡</div>
+        </div>
+        <div class="header-text">
+          <h1>VULN·SCANNER</h1>
+          <p>AI-POWERED SECURITY ANALYSIS // GROQ LLAMA-3</p>
+        </div>
+      </div>
+      <div class="live-dot">SYSTEM ONLINE</div>
+    </header>
+
+    <!-- ── TABS ── -->
+    <div class="tabs">
+      <button class="tab active" id="tab-btn-scan" onclick="showTab('scan',this)">▶ SCAN</button>
+      <button class="tab" id="tab-btn-chat" onclick="showTab('chat',this)">◈ AI CHAT</button>
+      <button class="tab" id="tab-btn-history" onclick="showTab('history',this)">≡ HISTORY</button>
+    </div>
+
+    <!-- ════════════════ SCAN TAB ════════════════ -->
+    <div id="tab-scan" class="tab-panel active">
+
+      <div class="card">
+        <div class="card-title">Target Acquisition</div>
+        <div class="input-row">
+          <input type="text" class="target-input" id="targetInput"
+            placeholder="► example.com  /  192.168.1.1  /  https://target.com"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); startScan(); }" />
+          <button type="button" class="btn-primary" id="scanBtn" onclick="startScan()">
+            <span>▶ INITIATE SCAN</span>
+          </button>
+        </div>
+        <p class="hint"><strong>⚠ WARNING:</strong> Only scan systems you own or have explicit written permission to
+          test.</p>
+      </div>
+
+      <!-- Status -->
+      <div class="status-bar" id="statusBar">
+        <div class="status-top">
+          <div class="radar">
+            <div class="radar-dot"></div>
+          </div>
+          <div class="status-msg" id="statusMsg">Initializing scan sequence...</div>
+        </div>
+        <div class="steps">
+          <span class="step" id="step1">01 · PORT SCAN</span>
+          <span class="step" id="step2">02 · HTTP AUDIT</span>
+          <span class="step" id="step3">03 · AI ANALYSIS</span>
+          <span class="step" id="step4">04 · COMPLETE</span>
+        </div>
+      </div>
+
+      <div id="errorBanner"></div>
+
+      <!-- ── RESULTS ── -->
+      <div class="results-section" id="resultsSection">
+
+        <div class="risk-banner" id="riskBanner">
+          <div>
+            <div class="risk-label">THREAT ASSESSMENT</div>
+            <div class="risk-level" id="riskLevel">—</div>
+            <div class="risk-summary" id="riskSummary"></div>
+          </div>
+          <div class="risk-score" id="riskScoreCircle">
+            <div class="num" id="riskScore">—</div>
+            <div class="lbl">/ 10</div>
+          </div>
+        </div>
+
+        <div class="report-row">
+          <button type="button" class="btn-outline" id="btnPDF" onclick="downloadReport('pdf')">⬇ PDF REPORT</button>
+          <button type="button" class="btn-outline" id="btnJSON" onclick="downloadReport('json')">⬇ JSON EXPORT</button>
+        </div>
+
+        <div style="margin-top:28px">
+          <div class="section-title">⚠ VULNERABILITIES <span id="vulnCount"
+              style="color:var(--muted);font-family:var(--mono);font-weight:400;font-size:10px;margin-left:6px"></span>
+          </div>
+          <div id="vulnList"></div>
+        </div>
+
+        <div style="margin-top:28px" id="actionPlanSection">
+          <div class="section-title">◈ PRIORITY ACTION PLAN</div>
+          <div class="tbl-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Action</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="actionBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-top:28px" id="portsSection">
+          <div class="section-title">◉ OPEN PORTS</div>
+          <div class="tbl-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Port</th>
+                  <th>Protocol</th>
+                  <th>Service</th>
+                  <th>Product / Version</th>
+                  <th>State</th>
+                </tr>
+              </thead>
+              <tbody id="portsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-top:28px">
+          <div class="section-title">◌ HTTP SECURITY AUDIT</div>
+          <div id="httpFindings"></div>
+        </div>
+
+        <div style="margin-top:28px" id="positivesSection">
+          <div class="section-title">✓ PASSED CHECKS</div>
+          <ul class="positive-list" id="positivesList"></ul>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ════════════════ CHAT TAB ════════════════ -->
+    <div id="tab-chat" class="tab-panel">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">AI Security Expert</div>
+        <p style="font-size:13px;color:var(--muted);font-family:var(--ui)">
+          Ask anything about vulnerabilities, attack methods, or remediation.
+          After a scan, context is automatically included in your questions.
+        </p>
+      </div>
+      <div class="chat-layout">
+        <div class="chat-box" id="chatBox">
+          <!-- Initial message injected by JS -->
+        </div>
+        <div class="chat-input-area">
+          <input type="text" class="chat-input" id="chatInput"
+            placeholder="► Ask about any vulnerability or security topic..."
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendChat(); }" />
+          <button type="button" class="btn-primary" id="sendBtn" onclick="sendChat()">
+            <span>SEND</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════════════════ HISTORY TAB ════════════════ -->
+    <div id="tab-history" class="tab-panel">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Scan History</div>
+        <p style="font-size:13px;color:var(--muted);font-family:var(--ui)">All scans from this session. Click any entry
+          to reload its full results.</p>
+      </div>
+      <div id="historyList">
+        <div class="empty-state">
+          <div class="icon">🛸</div>
+          <p>NO SCAN DATA FOUND — RUN YOUR FIRST SCAN</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+
+      <!-- Developer name -->
+      <div class="footer-dev">
+        <div class="footer-dev-label">Developed by</div>
+        <div class="footer-dev-name">Arif Ali</div>
+        <div class="footer-dev-tag">// Security Tool Developer &amp; AI Enthusiast</div>
+      </div>
+
+      <!-- Social links -->
+      <div class="footer-socials">
+
+        <!-- LinkedIn -->
+        <a class="social-link" href="https://www.linkedin.com/in/arif-ali-23a38032a/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+          </svg>
+          LinkedIn
+        </a>
+
+        <!-- Portfolio -->
+        <a class="social-link" href="https://portfolio-lovat-five-67.vercel.app/#home" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z" />
+          </svg>
+          Portfolio
+        </a>
+
+        <!-- GitHub -->
+        <a class="social-link" href="https://github.com/ArifAli8866" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+          </svg>
+          GitHub
+        </a>
+
+        <!-- YouTube -->
+        <a class="social-link" href="https://www.youtube.com/channel/UCVf8bI6hJLM_4F_7ILHMlGQ" target="_blank"
+          rel="noopener">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+          </svg>
+          YouTube
+        </a>
+
+        <!-- Instagram -->
+        <a class="social-link" href="https://www.instagram.com/arifali.2007/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z" />
+          </svg>
+          Instagram
+        </a>
+
+        <!-- X / Twitter -->
+        <a class="social-link" href="https://x.com/arifali8866" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
+          </svg>
+          X (Twitter)
+        </a>
+
+        <!-- Blog -->
+        <a class="social-link" href="https://codeandcreativitywitharif.blogspot.com/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M21.976 24H2.026C.908 24 0 23.092 0 21.976V2.026C0 .908.908 0 2.026 0h19.95C23.092 0 24 .908 24 2.026v19.95C24 23.092 23.092 24 21.976 24zM8.294 5.942c-.88 0-1.595.714-1.595 1.596v8.924c0 .882.715 1.595 1.595 1.595h7.414c.88 0 1.595-.713 1.595-1.595v-5.44c0-.178-.07-.348-.196-.473l-3.498-3.411a.672.672 0 0 0-.47-.196H8.294zm4.73 1.604 2.687 2.62h-2.687V7.546zm-3.977 5.69h5.906v1.008H9.047v-1.008zm0-2.412h3.185v1.008H9.047v-1.008z" />
+          </svg>
+          Blog
+        </a>
+
+      </div>
+
+      <!-- Bottom copyright bar -->
+      <div class="footer-bottom">
+        <p class="footer-copy">
+          © 2025 <span>Arif Ali</span> · AI Vulnerability Scanner · Built with Python, FastAPI &amp; Groq AI
+        </p>
+        <p class="footer-copy" style="opacity:.5">
+          FOR AUTHORIZED SECURITY TESTING ONLY
+        </p>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ════════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════════ -->
+  <script>
+    "use strict";
+    const API = "http://localhost:8000";
+    let currentScanId = null;
+    let scanHistory = [];
+
+    /* ── Matrix rain ─────────────────────────────────────────────── */
+    (function () {
+      const c = document.getElementById('matrix-canvas');
+      const ctx = c.getContext('2d');
+      function resize() { c.width = window.innerWidth; c.height = window.innerHeight; }
+      resize(); window.addEventListener('resize', resize);
+      const chars = '0123456789ABCDEF<>/\\[]{}|!@#$%^&*アイウエオカキクケコ';
+      const cols = Math.floor(window.innerWidth / 20);
+      const drops = Array(cols).fill(1);
+      setInterval(function () {
+        ctx.fillStyle = 'rgba(4,8,16,0.05)';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#00ff88';
+        ctx.font = '14px Share Tech Mono';
+        drops.forEach(function (y, i) {
+          ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 20, y * 20);
+          if (y * 20 > c.height && Math.random() > 0.975) drops[i] = 0;
+          drops[i]++;
+        });
+      }, 60);
+    })();
+
+    /* ── Virus SVG logo ──────────────────────────────────────────── */
+    function virusSVG(thinking) {
+      return `<svg class="virus-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Core circle -->
+    <circle cx="20" cy="20" r="8" fill="none" stroke="#00ff88" stroke-width="1.5"/>
+    <circle cx="20" cy="20" r="3" fill="#00ff88" opacity="0.8"/>
+    <!-- Spikes (12 directions) -->
+    ${Array.from({ length: 12 }, (_, i) => {
+        const a = i * 30 * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+        const x1 = 20 + cos * 9, y1 = 20 + sin * 9, x2 = 20 + cos * 15, y2 = 20 + sin * 15;
+        const bx = 20 + cos * 16, by = 20 + sin * 16;
+        return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#00e5ff" stroke-width="1" stroke-linecap="round"/>
+<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="1.5" fill="#00ff88"/>`;
+      }).join('')}
+    <!-- Inner hex pattern -->
+    <polygon points="20,13 26,16.5 26,23.5 20,27 14,23.5 14,16.5" fill="none" stroke="#00e5ff" stroke-width="0.7" opacity="0.5"/>
+  </svg>`;
+    }
+
+    /* ── Format AI response text (no asterisks, clean layout) ──── */
+    function formatAIText(raw) {
+      let html = '';
+      const lines = raw.split('\n');
+      let inList = false;
+
+      lines.forEach(function (line) {
+        line = line.trim();
+        if (!line) { if (inList) { inList = false; html += '</div>'; } html += ''; return; }
+
+        // Remove markdown bold/italic markers
+        line = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        line = line.replace(/\*(.*?)\*/g, '$1');
+        line = line.replace(/`(.*?)`/g, '<code style="font-family:var(--mono);color:var(--green2);background:var(--deep);padding:1px 5px;border-radius:3px">$1</code>');
+
+        // Section headers (lines ending with : that are short)
+        if (/^#{1,3}\s/.test(line)) {
+          const text = line.replace(/^#{1,3}\s/, '');
+          html += '<div class="ai-section-head">' + text + '</div>';
+          return;
+        }
+
+        // Numbered list items
+        if (/^\d+\.\s/.test(line)) {
+          const text = line.replace(/^\d+\.\s/, '');
+          html += '<div class="ai-bullet" style="margin:4px 0"><span style="color:var(--cyan);font-family:var(--mono);min-width:16px;flex-shrink:0">' + line.match(/^\d+/)[0] + '.</span><span>' + text + '</span></div>';
+          return;
+        }
+
+        // Bullet points (-, *, •)
+        if (/^[-•]\s/.test(line)) {
+          const text = line.replace(/^[-•]\s/, '');
+          html += '<div class="ai-bullet">' + text + '</div>';
+          return;
+        }
+
+        // Plain paragraph
+        html += '<p>' + line + '</p>';
+      });
+
+      return html || '<p>' + raw + '</p>';
+    }
+
+    /* ── Tab switching ───────────────────────────────────────────── */
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (name === 'history') renderHistory();
+    }
+
+    /* ── Progress steps ──────────────────────────────────────────── */
+    function setStep(n) {
+      for (let i = 1; i <= 4; i++) {
+        const el = document.getElementById('step' + i);
+        el.classList.remove('active', 'done');
+        if (i < n) el.classList.add('done');
+        if (i === n) el.classList.add('active');
+      }
+    }
+
+    /* ── Scan ────────────────────────────────────────────────────── */
+    async function startScan() {
+      const target = document.getElementById('targetInput').value.trim();
+      const scanBtn = document.getElementById('scanBtn');
+      if (!target) { showError('Enter a target URL, domain, or IP address.'); return; }
+      if (scanBtn.disabled) return;
+
+      hideError();
+      document.getElementById('resultsSection').style.display = 'none';
+      document.getElementById('statusBar').style.display = 'block';
+      scanBtn.disabled = true;
+      setStep(1);
+      document.getElementById('statusMsg').textContent = 'Running Nmap port scan...';
+
+      const t1 = setTimeout(() => { setStep(2); document.getElementById('statusMsg').textContent = 'Auditing HTTP security headers...'; }, 6000);
+      const t2 = setTimeout(() => { setStep(3); document.getElementById('statusMsg').textContent = 'Llama-3 AI analyzing vulnerabilities...'; }, 18000);
+
+      try {
+        const res = await fetch(API + '/scan', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target })
+        });
+        const data = await res.json();
+        clearTimeout(t1); clearTimeout(t2);
+        if (!res.ok) throw new Error(data.detail || 'Scan failed');
+        setStep(4);
+        document.getElementById('statusMsg').textContent = 'Analysis complete.';
+        currentScanId = data.scan_id;
+        renderResults(data);
+        addToHistory(data);
+      } catch (err) {
+        clearTimeout(t1); clearTimeout(t2);
+        showError('Scan error: ' + err.message);
+      } finally {
+        setTimeout(() => { document.getElementById('statusBar').style.display = 'none'; }, 1200);
+        scanBtn.disabled = false;
+      }
+    }
+
+    /* ── Render results ──────────────────────────────────────────── */
+    function renderResults(data) {
+      const an = (data.ai_analysis && data.ai_analysis.analysis) ? data.ai_analysis.analysis : {};
+      const scan = data.scan_results || {};
+
+      // Risk banner
+      const level = String(an.overall_risk_level || 'Unknown').toLowerCase();
+      document.getElementById('riskBanner').className = 'risk-banner sev-' + level;
+      document.getElementById('riskLevel').textContent = an.overall_risk_level || '—';
+      document.getElementById('riskSummary').textContent = an.executive_summary || '';
+      const score = (an.overall_risk_score !== undefined && an.overall_risk_score !== null) ? an.overall_risk_score : '—';
+      document.getElementById('riskScore').textContent = score;
+
+      // Vulns
+      const vulns = an.vulnerabilities || [];
+      document.getElementById('vulnCount').textContent = '[ ' + vulns.length + ' FOUND ]';
+      const vulnList = document.getElementById('vulnList');
+      vulnList.innerHTML = '';
+
+      if (!vulns.length) {
+        vulnList.innerHTML = '<div class="alert alert-ok">✓ No critical vulnerabilities identified by AI analysis.</div>';
+      } else {
+        vulns.forEach(function (v, i) {
+          const sc = 'sev-' + String(v.severity || 'info').toLowerCase();
+          const sco = (v.severity_score !== undefined && v.severity_score !== null) ? v.severity_score : '?';
+          const card = document.createElement('div');
+          card.className = 'vuln-card';
+          card.id = 'vc-' + i;
+          card.innerHTML =
+            '<div class="vuln-header" onclick="toggleVuln(' + i + ')">' +
+            '<div class="vuln-header-left">' +
+            '<span class="vuln-id">' + esc(v.id || ('VULN-' + pad(i + 1))) + '</span>' +
+            '<span class="vuln-title">' + esc(v.title || 'Unknown') + '</span>' +
+            '</div>' +
+            '<span class="badge ' + sc + '">' + esc(v.severity || 'Info') + '  ' + sco + '/10</span>' +
+            '<span class="vuln-chevron">▼</span>' +
+            '</div>' +
+            '<div class="vuln-body">' +
+            vField('Affected Component', v.affected_component) +
+            vField('Description', v.description) +
+            vField('How Attackers Exploit', v.how_attackers_exploit) +
+            vField('Real-World Impact', v.real_world_impact) +
+            vCode('Remediation Steps', v.remediation) +
+            (v.references && v.references.length ? vField('References', v.references.join(', ')) : '') +
+            '</div>';
+          vulnList.appendChild(card);
+        });
+      }
+
+      // Action plan
+      const acts = an.priority_action_plan || [];
+      document.getElementById('actionBody').innerHTML = acts.map(function (a) {
+        return '<tr><td style="color:var(--cyan);font-family:var(--display);font-size:10px">' + esc(String(a.priority || '')) + '</td>' +
+          '<td>' + esc(a.action || '') + '</td><td style="color:var(--muted)">' + esc(a.reason || '') + '</td></tr>';
+      }).join('');
+      document.getElementById('actionPlanSection').style.display = acts.length ? 'block' : 'none';
+
+      // Ports
+      const ports = (scan.nmap_results && scan.nmap_results.open_ports) || [];
+      document.getElementById('portsBody').innerHTML = ports.length
+        ? ports.map(function (p) {
+          return '<tr><td class="port-open">' + esc(String(p.port || '')) + '</td>' +
+            '<td>' + esc(p.protocol || '') + '</td><td>' + esc(p.service || '') + '</td>' +
+            '<td style="color:var(--muted)">' + esc((p.product || '') + ' ' + (p.version || '')).trim() + '</td>' +
+            '<td style="color:var(--green2)">' + esc(p.state || '') + '</td></tr>';
+        }).join('')
+        : '<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:20px;font-family:var(--mono)">NO OPEN PORTS DETECTED (try running with sudo for full results)</td></tr>';
+
+      // HTTP
+      const http = scan.http_results || {};
+      let httpHtml = '';
+      if (http.missing_headers && http.missing_headers.length)
+        httpHtml += '<div class="alert alert-error">⚠ Missing security headers: <strong>' + http.missing_headers.join(', ') + '</strong></div>';
+      (http.interesting_findings || []).forEach(function (f) {
+        httpHtml += '<div class="alert alert-error" style="margin-bottom:6px">◎ ' + esc(f) + '</div>';
+      });
+      if (http.scan_error)
+        httpHtml += '<div class="alert alert-error">Error: ' + esc(http.scan_error) + '</div>';
+      if (!httpHtml)
+        httpHtml = '<div class="alert alert-ok">✓ No critical HTTP security issues found</div>';
+      document.getElementById('httpFindings').innerHTML = httpHtml;
+
+      // Positives
+      const pos = an.positive_findings || [];
+      document.getElementById('positivesList').innerHTML = pos.map(p => '<li>' + esc(p) + '</li>').join('');
+      document.getElementById('positivesSection').style.display = pos.length ? 'block' : 'none';
+
+      document.getElementById('resultsSection').style.display = 'block';
+      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function vField(label, val) {
+      if (!val) return '';
+      return '<div class="vuln-field"><div class="vuln-field-label">' + label + '</div><div class="vuln-field-value">' + esc(val) + '</div></div>';
+    }
+    function vCode(label, val) {
+      if (!val) return '';
+      return '<div class="vuln-field"><div class="vuln-field-label">' + label + '</div><div class="code-block">' + esc(val) + '</div></div>';
+    }
+    function pad(n) { return String(n).padStart(3, '0'); }
+    function toggleVuln(i) { document.getElementById('vc-' + i).classList.toggle('open'); }
+    function esc(s) {
+      if (s === null || s === undefined) return '';
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\n/g, '<br>');
+    }
+
+    /* ── Reports ─────────────────────────────────────────────────── */
+    async function downloadReport(format) {
+      if (!currentScanId) { showError('No scan available. Run a scan first.'); return; }
+      const btn = document.getElementById(format === 'pdf' ? 'btnPDF' : 'btnJSON');
+      btn.disabled = true;
+      btn.textContent = '⏳ GENERATING...';
+      try {
+        const res = await fetch(API + '/report', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scan_id: currentScanId, format })
+        });
+        if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.detail || 'Failed'); }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none'; a.href = url;
+        a.download = 'vuln-report-' + Date.now() + '.' + format;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+      } catch (err) { showError('Report error: ' + err.message); }
+      finally {
+        btn.disabled = false;
+        btn.textContent = format === 'pdf' ? '⬇ PDF REPORT' : '⬇ JSON EXPORT';
+      }
+    }
+
+    /* ── Chat ────────────────────────────────────────────────────── */
+    // Inject welcome message
+    (function () {
+      const box = document.getElementById('chatBox');
+      const msg = document.createElement('div');
+      msg.className = 'msg ai';
+      msg.innerHTML =
+        '<div class="msg-avatar">' + virusSVG(false) + '</div>' +
+        '<div class="msg-bubble">' +
+        '<p>System online. I am your AI security analyst powered by Llama-3.</p>' +
+        '<p>Ask me about vulnerabilities, attack techniques, or remediation strategies. After running a scan, I will use those results to give you targeted advice.</p>' +
+        '</div>';
+      box.appendChild(msg);
+    })();
+
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const msg = input.value.trim();
+      if (!msg || sendBtn.disabled) return;
+
+      // User message
+      appendUserMsg(msg);
+      input.value = ''; sendBtn.disabled = true;
+
+      // Thinking indicator
+      const thinkEl = appendThinking();
+
+      try {
+        const res = await fetch(API + '/chat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg, scan_id: currentScanId || '' })
+        });
+        if (!res.ok) throw new Error('Server ' + res.status);
+        const data = await res.json();
+        thinkEl.remove();
+        appendAIMsg(data.response || 'No response received.');
+      } catch (err) {
+        thinkEl.remove();
+        appendAIMsg('Connection error: ' + err.message + '\n\nEnsure the backend server is running on port 8000.');
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    function appendUserMsg(text) {
+      const box = document.getElementById('chatBox');
+      const el = document.createElement('div');
+      el.className = 'msg user';
+      el.innerHTML =
+        '<div class="msg-avatar">👤</div>' +
+        '<div class="msg-bubble">' + esc(text) + '</div>';
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendAIMsg(text) {
+      const box = document.getElementById('chatBox');
+      const el = document.createElement('div');
+      el.className = 'msg ai';
+      el.innerHTML =
+        '<div class="msg-avatar">' + virusSVG(false) + '</div>' +
+        '<div class="msg-bubble">' + formatAIText(text) + '</div>';
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendThinking() {
+      const box = document.getElementById('chatBox');
+      const el = document.createElement('div');
+      el.className = 'msg ai thinking';
+      el.innerHTML =
+        '<div class="msg-avatar virus-thinking">' + virusSVG(true) + '</div>' +
+        '<div class="msg-bubble">' +
+        '<div class="thinking-dots">' +
+        '<span></span><span></span><span></span>' +
+        '<span class="thinking-label">ANALYZING...</span>' +
+        '</div></div>';
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+      return el;
+    }
+
+    /* ── History ─────────────────────────────────────────────────── */
+    function addToHistory(data) {
+      const an = (data.ai_analysis && data.ai_analysis.analysis) ? data.ai_analysis.analysis : {};
+      scanHistory.unshift({
+        scan_id: data.scan_id,
+        target: data.target,
+        timestamp: new Date().toLocaleString(),
+        risk_level: an.overall_risk_level || 'Unknown',
+        vuln_count: (an.vulnerabilities || []).length,
+        data
+      });
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('historyList');
+      if (!scanHistory.length) {
+        el.innerHTML = '<div class="empty-state"><div class="icon">🛸</div><p>NO SCAN DATA FOUND — RUN YOUR FIRST SCAN</p></div>';
+        return;
+      }
+      el.innerHTML = scanHistory.map(function (h, i) {
+        const sc = 'sev-' + String(h.risk_level || 'info').toLowerCase();
+        return '<div class="history-item" onclick="loadHistoryScan(' + i + ')">' +
+          '<div><div class="history-target">' + esc(h.target) + '</div>' +
+          '<div class="history-meta">' + h.timestamp + '  ·  ' + h.vuln_count + ' vulnerabilities</div></div>' +
+          '<span class="badge ' + sc + '">' + esc(h.risk_level) + '</span>' +
+          '</div>';
+      }).join('');
+    }
+
+    function loadHistoryScan(i) {
+      const h = scanHistory[i];
+      currentScanId = h.scan_id;
+      renderResults(h.data);
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-scan').classList.add('active');
+      document.getElementById('tab-btn-scan').classList.add('active');
+    }
+
+    /* ── Errors ──────────────────────────────────────────────────── */
+    function showError(msg) {
+      document.getElementById('errorBanner').innerHTML =
+        '<div class="alert alert-error">⚠ ' + esc(msg) + '</div>';
+    }
+    function hideError() { document.getElementById('errorBanner').innerHTML = ''; }
+  </script>
+</body>
+
+</html>
